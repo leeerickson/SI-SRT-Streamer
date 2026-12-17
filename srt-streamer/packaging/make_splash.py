@@ -1,7 +1,9 @@
-"""Regenerates assets/splash.png, the startup screen (560x400) shown while SRT Streamer opens.
+"""Regenerates assets/splash.png, the startup card shown while the SRT Streamer exe unpacks.
 
-The Windows exe's bootloader shows it the moment the exe starts (while it unpacks), and the app
-then draws its progress checklist over the lower part. Needs Pillow:
+The Windows exe's bootloader shows this image the moment the exe starts; once the app's code runs,
+SplashScreen in srt_streamer.py replaces it with the live version of the same card (same layout and
+colours, styled like StreamScope's), so the hand-over is seamless at 100% display scaling.
+Needs Pillow:
     python packaging/make_splash.py
 """
 import os
@@ -10,40 +12,51 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.join(HERE, "..", "assets")
-W, H = 560, 400
-BG, PANEL, BORDER = (13, 15, 19), (20, 23, 30), (39, 45, 58)
-TEXT, MUTED, ACCENT = (232, 234, 240), (139, 147, 167), (59, 130, 246)
+STEPS = ("Starting up", "Interface", "FFmpeg and SRT support", "Screens and video devices", "Audio devices")
+W, H = 400, 92 + len(STEPS) * 24 + 44
+BG, BORDER, TEXT1, TEXT2, DIM, TRACK = "#18181a", "#343438", "#f0efec", "#969591", "#505054", "#2c2c30"
+ACCENT = "#3987e5"
+SS = 4  # drawn at 4x and scaled down, for smooth circles and text
 
 
 def font(names, size):
     for n in names:
-        for d in ("C:/Windows/Fonts", "/usr/share/fonts/truetype/dejavu", "/usr/share/fonts/TTF",
-                  "/System/Library/Fonts/Supplemental"):
+        for d in ("C:/Windows/Fonts", "/usr/share/fonts/opentype/inter", "/usr/share/fonts/truetype/dejavu",
+                  "/usr/share/fonts/TTF", "/System/Library/Fonts/Supplemental"):
             p = os.path.join(d, n)
             if os.path.exists(p):
-                return ImageFont.truetype(p, size)
+                return ImageFont.truetype(p, size * SS)
     return ImageFont.load_default()
 
 
 def main():
-    img = Image.new("RGB", (W, H), BG)
+    S = lambda v: round(v * SS)
+    img = Image.new("RGB", (W * SS, H * SS), BG)
     d = ImageDraw.Draw(img)
-    d.rectangle([0, 0, W - 1, H - 1], outline=BORDER)
-    d.rectangle([1, 1, W - 2, 4], fill=ACCENT)                       # accent strip
-    icon = Image.open(os.path.join(ASSETS, "icon.png")).convert("RGBA").resize((88, 88), Image.LANCZOS)
-    img.paste(icon, (40, 46), icon)
-    bold = font(["segoeuib.ttf", "DejaVuSans-Bold.ttf", "Arial Bold.ttf"], 32)
-    reg = font(["segoeui.ttf", "DejaVuSans.ttf", "Arial.ttf"], 14)
-    small = font(["segoeui.ttf", "DejaVuSans.ttf", "Arial.ttf"], 12)
-    d.text((148, 56), "SRT Streamer", font=bold, fill=TEXT)
-    d.text((150, 102), "Screen capture to SRT, powered by FFmpeg", font=reg, fill=MUTED)
-    d.line([40, 170, W - 40, 170], fill=BORDER, width=1)
-    # Lower area: what the exe shows while it unpacks (the app later draws its progress over this).
-    d.rounded_rectangle([40, 196, W - 40, H - 40], radius=10, fill=PANEL, outline=BORDER)
-    d.text((64, 222), "Opening SRT Streamer…", font=reg, fill=TEXT)
-    d.text((64, 248), "Unpacking the app. This takes a few seconds.", font=small, fill=MUTED)
-    d.rounded_rectangle([64, 300, W - 64, 306], radius=3, fill=BORDER)
-    d.rounded_rectangle([64, 300, 64 + (W - 128) // 5, 306], radius=3, fill=ACCENT)
+    d.rectangle([0, 0, W * SS - 1, H * SS - 1], outline=BORDER, width=SS)
+    title = font(["seguisb.ttf", "Inter-SemiBold.otf", "DejaVuSans-Bold.ttf", "Arial Bold.ttf"], 20)
+    item = font(["segoeui.ttf", "Inter-Regular.otf", "DejaVuSans.ttf", "Arial.ttf"], 12)
+    small = font(["segoeui.ttf", "Inter-Regular.otf", "DejaVuSans.ttf", "Arial.ttf"], 11)
+    icon = Image.open(os.path.join(ASSETS, "icon.png")).convert("RGBA").resize((S(28), S(28)), Image.LANCZOS)
+    img.paste(icon, (S(26), S(23)), icon)
+    d.text((S(62), S(19)), "SRT Streamer", font=title, fill=TEXT1)
+    d.text((S(64), S(46)), "Opening…", font=small, fill=TEXT2)
+    y = 84
+    for i, label in enumerate(STEPS):
+        box = [S(28), S(y + 2), S(41), S(y + 15)]
+        if i == 0:  # the first step is under way while the exe unpacks
+            d.ellipse(box, outline=DIM, width=S(2))
+            d.arc(box, start=-90, end=10, fill=ACCENT, width=S(2))
+        else:
+            d.ellipse(box, outline=DIM, width=S(1.5))
+        d.text((S(50), S(y + 8)), label, font=item, fill=TEXT1 if i == 0 else DIM, anchor="lm")
+        y += 24
+    by, bw = H - 38, W - 52
+    d.rounded_rectangle([S(26), S(by), S(26 + bw), S(by + 4)], radius=S(2), fill=TRACK)
+    d.rounded_rectangle([S(26), S(by), S(26 + bw * 0.06), S(by + 4)], radius=S(2), fill=ACCENT)
+    d.text((S(26), S(by + 8)), "Unpacking the app…", font=small, fill=TEXT2)
+    d.text((S(26 + bw), S(by + 8)), "0%", font=small, fill=TEXT2, anchor="ra")
+    img = img.resize((W, H), Image.LANCZOS)
     img.save(os.path.join(ASSETS, "splash.png"), optimize=True)
     print("wrote", os.path.join(ASSETS, "splash.png"))
 

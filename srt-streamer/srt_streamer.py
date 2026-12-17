@@ -1957,16 +1957,23 @@ def asset_path(name):
 
 
 class SplashScreen(tk.Toplevel):
-    """Startup screen: the splash artwork with a live checklist of what's being opened.
+    """Startup card, styled like StreamScope's: the app name and version, a checklist of what is
+    being opened (each step ticks off as it finishes), and a progress bar with the current activity
+    and a percentage. It fades out once the main window is ready.
 
-    In the Windows exe, the bootloader shows the same artwork while the exe unpacks; this window
-    replaces it (closing the bootloader's) as soon as the app's code is running.
+    Everything is drawn on one canvas in pixel units multiplied by the display scale, so text and
+    layout grow together. (The old card used a fixed-size image with point-sized fonts on top: at
+    125-150% Windows scaling the text grew but the card did not, and the rows ran into each other.)
+    In the Windows exe, the bootloader shows assets/splash.png (the same card, drawn by
+    packaging/make_splash.py) while the exe unpacks; this window replaces it.
     """
-    W, H = 560, 400
-    STEPS = (("start", "Starting up"), ("ui", "Building the interface"),
-             ("ffmpeg", "Checking FFmpeg and SRT support"), ("video", "Finding screens and video devices"),
-             ("audio", "Finding audio devices"))
-    SPIN = "◐◓◑◒"
+    BASE_W = 400
+    STEPS = (("start", "Starting up"), ("ui", "Interface"),
+             ("ffmpeg", "FFmpeg and SRT support"), ("video", "Screens and video devices"),
+             ("audio", "Audio devices"))
+    # StreamScope's splash palette
+    BG, BORDER, TEXT1, TEXT2, DIM, TRACK = "#18181a", "#343438", "#f0efec", "#969591", "#505054", "#2c2c30"
+    ACCENT, OK, FAIL = "#3987e5", "#3ebd78", "#e5484d"
 
     def __init__(self, root, fonts):
         super().__init__(root)
@@ -1976,73 +1983,152 @@ class SplashScreen(tk.Toplevel):
             self.attributes("-topmost", True)
         except tk.TclError:
             pass
-        W, H = self.W, self.H
-        self.geometry(f"{W}x{H}+{(self.winfo_screenwidth() - W) // 2}+{(self.winfo_screenheight() - H) // 2}")
-        self.cv = tk.Canvas(self, width=W, height=H, highlightthickness=0, bd=0, bg=C["bg"])
+        self.k = k = max(1.0, root.winfo_fpixels("1i") / 96.0)
+        self.W, self.H = round(self.BASE_W * k), round((92 + len(self.STEPS) * 24 + 44) * k)
+        self.geometry(f"{self.W}x{self.H}+{(self.winfo_screenwidth() - self.W) // 2}"
+                      f"+{(self.winfo_screenheight() - self.H) // 2}")
+        self.configure(bg=self.BG)
+        fam = fonts.base.actual("family")
+        fams = set(tkfont.families(root))
+        title_fam = next((f for f in ("Segoe UI Semibold", "Segoe UI Variable Display Semib") if f in fams), None)
+        px = lambda n: -max(1, round(n * k))  # negative size = pixels, so fonts track the card
+        self.f_title = tkfont.Font(root, family=title_fam or fam, size=px(20),
+                                   weight="normal" if title_fam else "bold")
+        self.f_item = tkfont.Font(root, family=fam, size=px(12))
+        self.f_small = tkfont.Font(root, family=fam, size=px(11))
+        self.cv = tk.Canvas(self, width=self.W, height=self.H, highlightthickness=0, bd=0, bg=self.BG)
         self.cv.pack()
-        self.img = None
-        path = asset_path("splash.png")
-        if path:
-            try:
-                self.img = tk.PhotoImage(file=path)
-                self.cv.create_image(0, 0, anchor="nw", image=self.img)
-            except tk.TclError:
-                self.img = None
-        if not self.img:  # artwork missing: draw a plain version
-            self.cv.create_rectangle(0, 0, W - 1, H - 1, outline=C["border"])
-            self.cv.create_rectangle(1, 1, W - 2, 4, fill=C["accent"], outline="")
-            self.cv.create_text(40, 70, text=APP_NAME, anchor="w", fill=C["text"], font=fonts.title)
-        # Replace the "Opening…" panel of the artwork with the live checklist.
-        round_rect(self.cv, 40, 196, W - 40, H - 40, 10, fill=C["panel"], outline=C["border"])
-        self.items, self.state = {}, {}
-        y = 216
-        for key, label in self.STEPS:
-            icon = self.cv.create_text(66, y, text="○", fill=C["faint"], font=fonts.bold)
-            text = self.cv.create_text(84, y, text=label, anchor="w", fill=C["muted"], font=fonts.small)
-            detail = self.cv.create_text(W - 64, y, text="", anchor="e", fill=C["faint"], font=fonts.small)
-            self.items[key], self.state[key] = (icon, text, detail), "pending"
-            y += 22
-        round_rect(self.cv, 64, 332, W - 64, 338, 3, fill=C["border"], outline=C["border"])
-        self.bar = self.cv.create_rectangle(64, 332, 64, 338, fill=C["accent"], outline="")
-        self._spin_i = 0
+        self.state = {key: "pending" for key, _ in self.STEPS}
+        self.details = {}
+        self._activity = "Starting…"
+        self._shown = 0.0
+        self._spin = 0.0
+        self._closing = False
+        self._icon = self._load_icon(round(28 * k))
+        self._draw()
         self.set("start", "done")
         self.deiconify()
         self.lift()
         self.update()
-        self.after(120, self._spin)
+        self.after(33, self._tick)
         try:  # close the exe bootloader's splash (only exists in the packaged app)
             import pyi_splash
             pyi_splash.close()
         except Exception:
             pass
 
+    def _load_icon(self, size):
+        """The app icon at about `size` px (Tk can only scale images by whole-number ratios)."""
+        try:
+            img = tk.PhotoImage(data=ICON_PNG)
+            n = img.width()
+            for z in range(1, 9):  # smallest zoom/subsample pair within 2 px of the target
+                s = round(n * z / size)
+                if s and abs(n * z / s - size) <= 2:
+                    return img.zoom(z).subsample(s) if z > 1 else img.subsample(s)
+            return img
+        except tk.TclError:
+            return None
+
+    def _frac(self):
+        weight = {"pending": 0.0, "active": 0.35, "done": 1.0, "fail": 1.0}
+        return sum(weight[v] for v in self.state.values()) / len(self.state)
+
+    def _draw(self):
+        cv, k, S = self.cv, self.k, lambda v: v * self.k
+        cv.delete("all")
+        cv.create_rectangle(0, 0, self.W - 1, self.H - 1, outline=self.BORDER)
+        x, y = 26, 22
+        if self._icon:
+            cv.create_image(S(x), S(y + 1), anchor="nw", image=self._icon)
+            x += 38
+        cv.create_text(S(x - 2), S(y - 3), anchor="nw", text=APP_NAME, fill=self.TEXT1, font=self.f_title)
+        cv.create_text(S(x), S(y + 24), anchor="nw", text=f"Version {APP_VERSION}  ·  opening",
+                       fill=self.TEXT2, font=self.f_small)
+        y = 84
+        for key, label in self.STEPS:
+            st = self.state[key]
+            x1, y1, x2, y2 = S(28), S(y + 2), S(41), S(y + 15)
+            if st == "done":
+                cv.create_oval(x1, y1, x2, y2, fill=self.OK, outline=self.OK)
+                cv.create_line(S(31.6), S(y + 9.4), S(34.2), S(y + 12), S(38.6), S(y + 6.6),
+                               fill="#ffffff", width=max(1, 1.8 * k), capstyle="round", joinstyle="round")
+            elif st == "fail":
+                cv.create_oval(x1, y1, x2, y2, fill=self.FAIL, outline=self.FAIL)
+                cv.create_line(S(31.5), S(y + 5.5), S(37.5), S(y + 11.5), fill="#ffffff", width=max(1, 1.6 * k), capstyle="round")
+                cv.create_line(S(37.5), S(y + 5.5), S(31.5), S(y + 11.5), fill="#ffffff", width=max(1, 1.6 * k), capstyle="round")
+            elif st == "active":
+                cv.create_oval(x1, y1, x2, y2, outline=self.DIM, width=max(1, 2 * k))
+                cv.create_arc(x1, y1, x2, y2, start=-self._spin, extent=-100, style="arc",
+                              outline=self.ACCENT, width=max(1, 2 * k))
+            else:
+                cv.create_oval(x1, y1, x2, y2, outline=self.DIM, width=max(1, 1.5 * k))
+            color = {"done": self.TEXT2, "active": self.TEXT1, "fail": self.TEXT1}.get(st, self.DIM)
+            cv.create_text(S(50), S(y + 8), anchor="w", text=label, fill=color, font=self.f_item)
+            if st == "fail" and self.details.get(key):  # say what went wrong, clipped to the card
+                left = S(50) + self.f_item.measure(label) + S(10)
+                cv.create_text(S(self.BASE_W - 26), S(y + 8), anchor="e", fill=self.FAIL, font=self.f_small,
+                               text=self._fit(self.details[key], S(self.BASE_W - 26) - left, self.f_small))
+            y += 24
+        by, bw = self.H / k - 38, self.BASE_W - 52
+        round_rect(cv, S(26), S(by), S(26 + bw), S(by + 4), S(2), fill=self.TRACK, outline=self.TRACK)
+        if self._shown > 0.002:
+            round_rect(cv, S(26), S(by), S(26 + max(4, bw * self._shown)), S(by + 4), S(2),
+                       fill=self.ACCENT, outline=self.ACCENT)
+        pct = f"{round(min(max(self._shown, 0), 1) * 100)}%"
+        pw = self.f_small.measure(pct)
+        cv.create_text(S(26 + bw), S(by + 8), anchor="ne", text=pct, fill=self.TEXT2, font=self.f_small)
+        cv.create_text(S(26), S(by + 8), anchor="nw", fill=self.TEXT2, font=self.f_small,
+                       text=self._fit(self._activity, S(bw) - pw - S(8), self.f_small))
+
+    @staticmethod
+    def _fit(text, width, font):
+        """`text` cut with an ellipsis so it fits in `width` px on one line."""
+        if font.measure(text) <= width:
+            return text
+        while text and font.measure(text + "…") > width:
+            text = text[:-1]
+        return text.rstrip() + "…"
+
     def set(self, key, state, detail=None):
         """state: pending | active | done | fail."""
-        if key not in self.items or not self.winfo_exists():
+        if key not in self.state or self._closing or not self.winfo_exists():
             return
         self.state[key] = state
-        icon, text, det = self.items[key]
-        glyph, color = {"pending": ("○", C["faint"]), "active": (self.SPIN[self._spin_i], C["accent"]),
-                        "done": ("✓", C["ok"]), "fail": ("✕", C["live"])}[state]
-        self.cv.itemconfigure(icon, text=glyph, fill=color)
-        self.cv.itemconfigure(text, fill=C["muted"] if state == "pending" else C["text"])
+        label = dict(self.STEPS)[key]
         if detail is not None:
-            self.cv.itemconfigure(det, text=detail[:30], fill=C["live"] if state == "fail" else C["muted"])
-        weight = {"pending": 0.0, "active": 0.4, "done": 1.0, "fail": 1.0}
-        frac = sum(weight[v] for v in self.state.values()) / len(self.state)
-        self.cv.coords(self.bar, 64, 332, 64 + (self.W - 128) * frac, 338)
+            self.details[key] = detail
+        if state == "active":
+            self._activity = f"{label}: {detail}" if detail else f"{label}…"
+        elif state in ("done", "fail") and detail:
+            self._activity = f"{label}: {detail}"
+        self._draw()
         self.update_idletasks()
 
-    def _spin(self):
+    def _tick(self):
         if not self.winfo_exists():
             return
-        self._spin_i = (self._spin_i + 1) % len(self.SPIN)
-        for key, st in self.state.items():
-            if st == "active":
-                self.cv.itemconfigure(self.items[key][0], text=self.SPIN[self._spin_i])
-        self.after(120, self._spin)
+        self._spin = (self._spin + 12) % 360
+        self._shown += (self._frac() - self._shown) * 0.18
+        self._draw()
+        self.after(33, self._tick)
 
     def close(self):
+        """Fill the bar, fade out and go."""
+        if self._closing:
+            return
+        self._closing = True
+        try:
+            self._activity = "Ready"
+            for i in range(10):
+                self._shown += (1 - self._shown) * 0.5
+                self._draw()
+                if i >= 4:
+                    self.attributes("-alpha", 1 - (i - 3) / 6)
+                self.update()
+                time.sleep(0.025)
+        except tk.TclError:
+            pass
         try:
             self.destroy()
         except tk.TclError:
