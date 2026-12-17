@@ -46,7 +46,7 @@ import tkinter as tk
 import tkinter.font as tkfont
 from tkinter import ttk, filedialog, messagebox
 
-APP_NAME = "SRT Streamer"
+APP_NAME = "SI SRT Streamer"
 APP_VERSION = "1.4"
 CONFIG_PATH = os.path.join(os.path.expanduser("~"), ".srt_streamer.json")
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if SYSTEM == "Windows" else 0
@@ -1635,29 +1635,60 @@ def graceful_stop(proc, timeout=5):
 # ==========================================================================
 # Theme
 # ==========================================================================
+# The Streaming Idiot plugin look that every Broadcast Tools app shares (style guide v1): purple-navy
+# ground, near-black glass panels in a bezel frame, pill buttons, the knob-ring cyan for selection and
+# focus, and one loud peach-to-gold action. SI SRT Streamer's own colour (icon, wordmark) is red.
 C = {
-    "bg": "#0d0f13", "panel": "#14171e", "card": "#191d26", "card2": "#212633",
-    "border": "#272d3a", "border_h": "#38405a", "input": "#0f1218",
-    "text": "#e8eaf0", "muted": "#8b93a7", "faint": "#596175",
-    "accent": "#3b82f6", "accent_h": "#5b97ff",
-    "live": "#e5484d", "live_h": "#f0585d", "warn": "#f5a524", "ok": "#2fb170",
-    "meter_g": "#2fb170", "meter_y": "#e2b93b", "meter_r": "#e5484d",
+    "bg": "#23213d", "panel": "#1c1a33", "card": "#16152a", "card2": "#2b2848",
+    "border": "#34305a", "border_h": "#4a4672", "input": "#16152a",
+    "text": "#ffffff", "muted": "#a9a5c4", "faint": "#6b6890",
+    "accent": "#6fe3ff", "accent_h": "#9aecff", "on_accent": "#14183c",
+    "action": "#f5b47c", "action_h": "#f7c48f", "on_action": "#14183c",
+    "tool": "#ff4d6a", "body": "#d4d1e6",
+    "live": "#ff4d6a", "live_h": "#ff6b84", "warn": "#ffb020", "ok": "#5ee08a",
+    "meter_g": "#5ee08a", "meter_y": "#ffd23f", "meter_r": "#ff5c6c",
 }
 PILL = {  # state -> (label, background, foreground)
-    "offline": ("OFFLINE", "#222734", "#8b93a7"),
-    "preview": ("PREVIEW", "#14233f", "#79adff"),
-    "connecting": ("CONNECTING", "#3a2b0d", "#f5a524"),
-    "waiting": ("WAITING FOR RECEIVER", "#3a2b0d", "#f5a524"),
-    "live": ("LIVE", "#3d1517", "#ff6166"),
-    "reconnecting": ("RECONNECTING", "#3a2b0d", "#f5a524"),
-    "error": ("ERROR", "#3d1517", "#ff6166"),
+    "offline": ("OFFLINE", "#2b2848", "#a9a5c4"),
+    "preview": ("PREVIEW", "#1d3a4a", "#6fe3ff"),
+    "connecting": ("CONNECTING", "#3b3545", "#ffb020"),
+    "waiting": ("WAITING FOR RECEIVER", "#3b3545", "#ffb020"),
+    "live": ("LIVE", "#45202c", "#ff6b84"),
+    "reconnecting": ("RECONNECTING", "#3b3545", "#ffb020"),
+    "error": ("ERROR", "#45202c", "#ff6b84"),
 }
-ICON_PNG = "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"
+# The SI emblem (Broadcast Tools icon family): the full emblem with speed streaks for the header,
+# and the simple taskbar art for the window icon and the startup card.
+ICON_PNG = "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"
+EMBLEM_PNG = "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"
+
+
+BRAND_FONT = None
+
+
+def load_brand_font():
+    """Make the bundled Bai Jamjuree SemiBold (the SI wordmark face) available. Windows only: other
+    systems use it when it is installed, and fall back to the UI font in bold otherwise."""
+    global BRAND_FONT
+    base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+    path = os.path.join(base, "assets", "BaiJamjuree-SemiBold.ttf")
+    if SYSTEM == "Windows" and os.path.exists(path):
+        try:
+            import ctypes
+            if ctypes.windll.gdi32.AddFontResourceExW(path, 0x10, 0):   # FR_PRIVATE
+                BRAND_FONT = "Bai Jamjuree SemiBold"
+                return
+        except Exception:
+            pass
+    BRAND_FONT = "Bai Jamjuree"
 
 
 class Fonts:
     def __init__(self, root):
         fams = set(tkfont.families(root))
+        global BRAND_FONT
+        if BRAND_FONT and BRAND_FONT not in fams:   # e.g. Windows lists the family without "SemiBold"
+            BRAND_FONT = "Bai Jamjuree" if "Bai Jamjuree" in fams else None
         prefs = {"Windows": ["Segoe UI Variable Text", "Segoe UI"],
                  "Darwin": ["SF Pro Text", ".AppleSystemUIFont", "Helvetica Neue"]}.get(
             SYSTEM, ["Inter", "Cantarell", "Ubuntu", "Noto Sans", "DejaVu Sans"])
@@ -1681,6 +1712,13 @@ class Fonts:
         self.button_lg = F(12, "bold")
         self.mono = F(9, family=mono)
         self.placeholder = F(15, "bold")
+        # the SI wordmark face (Bai Jamjuree SemiBold, bundled) when it loaded, else the UI font in bold
+        if BRAND_FONT and BRAND_FONT in fams:
+            self.brand = tkfont.Font(root, family=BRAND_FONT, size=16 + bump,
+                                     weight="normal" if BRAND_FONT.endswith("SemiBold") else "bold")
+        else:
+            self.brand = F(15, "bold")
+        self.byline = F(7, "bold")
 
 
 def setup_style(root, fonts):
@@ -1688,7 +1726,7 @@ def setup_style(root, fonts):
     st.theme_use("clam")
     st.configure(".", background=C["panel"], foreground=C["text"], font=fonts.base,
                  bordercolor=C["border"], troughcolor=C["input"], focuscolor=C["panel"],
-                 selectbackground=C["accent"], selectforeground="#ffffff",
+                 selectbackground=C["accent"], selectforeground=C["on_accent"],
                  insertcolor=C["text"], lightcolor=C["border"], darkcolor=C["border"])
     st.configure("TFrame", background=C["panel"])
     st.configure("TLabel", background=C["panel"], foreground=C["text"])
@@ -1710,7 +1748,7 @@ def setup_style(root, fonts):
                background=[("disabled", C["panel"]), ("active", C["border_h"])],
                lightcolor=[("focus", C["input"])], darkcolor=[("focus", C["input"])])
     st.configure("TCheckbutton", background=C["panel"], foreground=C["text"],
-                 indicatorbackground=C["input"], indicatorforeground="#ffffff",
+                 indicatorbackground=C["input"], indicatorforeground=C["on_accent"],
                  upperbordercolor=C["border_h"], lowerbordercolor=C["border_h"],
                  indicatormargin=(0, 0, 8, 0), padding=(0, 4))
     st.map("TCheckbutton",
@@ -1723,7 +1761,7 @@ def setup_style(root, fonts):
     root.option_add("*TCombobox*Listbox.background", C["card"])
     root.option_add("*TCombobox*Listbox.foreground", C["text"])
     root.option_add("*TCombobox*Listbox.selectBackground", C["accent"])
-    root.option_add("*TCombobox*Listbox.selectForeground", "#ffffff")
+    root.option_add("*TCombobox*Listbox.selectForeground", C["on_accent"])
     root.option_add("*TCombobox*Listbox.font", fonts.base)
     root.option_add("*TCombobox*Listbox.borderWidth", 0)
     root.option_add("*TCombobox*Listbox.relief", "flat")
@@ -1755,18 +1793,18 @@ class RoundButton(tk.Canvas):
         if not self.enabled:
             return C["card"], C["faint"], C["border"]
         if self.kind == "primary":
-            return (C["accent_h"] if self.hover else C["accent"]), "#ffffff", None
+            return (C["action_h"] if self.hover else C["action"]), C["on_action"], None
         if self.kind == "live":
             return (C["live_h"] if self.hover else C["live"]), "#ffffff", None
         if self.kind == "active":
-            return "#1b2d4f", "#8ab8ff", C["accent"]
+            return "#1d3a4a", C["accent"], C["accent"]
         return (C["card2"] if self.hover else C["card"]), C["text"], (C["border_h"] if self.hover else C["border"])
 
     def _draw(self):
         self.delete("all")
         w, h = self.winfo_width(), self.winfo_height()
         fill, fg, border = self._colors()
-        round_rect(self, 1, 1, w - 1, h - 1, 8, fill=fill, outline=border or fill)
+        round_rect(self, 1, 1, w - 1, h - 1, (h - 2) / 2, fill=fill, outline=border or fill)   # pill
         self.create_text(w / 2, h / 2, text=self.text, fill=fg, font=self.font)
 
     def _set_hover(self, on):
@@ -1811,7 +1849,7 @@ class Segmented(tk.Frame):
         for v, lbl in self.labels.items():
             if v == cur:
                 lbl.configure(bg=C["accent"] if self.enabled else C["card2"],
-                              fg="#ffffff" if self.enabled else C["muted"])
+                              fg=C["on_accent"] if self.enabled else C["muted"])
             else:
                 lbl.configure(bg=C["input"], fg=C["muted"] if self.enabled else C["faint"])
 
@@ -1971,9 +2009,9 @@ class SplashScreen(tk.Toplevel):
     STEPS = (("start", "Starting up"), ("ui", "Interface"),
              ("ffmpeg", "FFmpeg and SRT support"), ("video", "Screens and video devices"),
              ("audio", "Audio devices"))
-    # StreamScope's splash palette
-    BG, BORDER, TEXT1, TEXT2, DIM, TRACK = "#18181a", "#343438", "#f0efec", "#969591", "#505054", "#2c2c30"
-    ACCENT, OK, FAIL = "#3987e5", "#3ebd78", "#e5484d"
+    # the shared SI plugin palette
+    BG, BORDER, TEXT1, TEXT2, DIM, TRACK = "#23213d", "#4a4672", "#ffffff", "#a9a5c4", "#6b6890", "#16152a"
+    ACCENT, OK, FAIL, TOOL = "#6fe3ff", "#5ee08a", "#ff5c6c", "#ff4d6a"
 
     def __init__(self, root, fonts):
         super().__init__(root)
@@ -1990,10 +2028,10 @@ class SplashScreen(tk.Toplevel):
         self.configure(bg=self.BG)
         fam = fonts.base.actual("family")
         fams = set(tkfont.families(root))
-        title_fam = next((f for f in ("Segoe UI Semibold", "Segoe UI Variable Display Semib") if f in fams), None)
+        title_fam = next((f for f in (BRAND_FONT, "Segoe UI Semibold", "Segoe UI Variable Display Semib") if f and f in fams), None)
         px = lambda n: -max(1, round(n * k))  # negative size = pixels, so fonts track the card
         self.f_title = tkfont.Font(root, family=title_fam or fam, size=px(20),
-                                   weight="normal" if title_fam else "bold")
+                                   weight="normal" if title_fam and "Semib" in title_fam else "bold")
         self.f_item = tkfont.Font(root, family=fam, size=px(12))
         self.f_small = tkfont.Font(root, family=fam, size=px(11))
         self.cv = tk.Canvas(self, width=self.W, height=self.H, highlightthickness=0, bd=0, bg=self.BG)
@@ -2042,7 +2080,9 @@ class SplashScreen(tk.Toplevel):
         if self._icon:
             cv.create_image(S(x), S(y + 1), anchor="nw", image=self._icon)
             x += 38
-        cv.create_text(S(x - 2), S(y - 3), anchor="nw", text=APP_NAME, fill=self.TEXT1, font=self.f_title)
+        cv.create_text(S(x - 2), S(y - 3), anchor="nw", text="SI", fill=self.TEXT1, font=self.f_title)
+        cv.create_text(S(x - 2) + self.f_title.measure("SI "), S(y - 3), anchor="nw", text="SRT Streamer",
+                       fill=self.TOOL, font=self.f_title)
         cv.create_text(S(x), S(y + 24), anchor="nw", text=f"Version {APP_VERSION}  ·  opening",
                        fill=self.TEXT2, font=self.f_small)
         y = 84
@@ -2166,7 +2206,7 @@ class BandwidthGraph(tk.Canvas):
         pts = []
         for i, v in enumerate(vals):
             pts += [x0 + i * step, y(v)]
-        self.create_polygon([x0, h] + pts + [pts[-2], h], fill="#16284a", outline="")
+        self.create_polygon([x0, h] + pts + [pts[-2], h], fill="#1d3a4a", outline="")
         self.create_line(pts, fill=C["accent"], width=2)
         for i, (_v, trouble) in enumerate(self.points):
             if trouble:
@@ -2312,15 +2352,24 @@ class App(tk.Tk):
         header = tk.Frame(self, bg=C["panel"], height=S(60))
         header.pack(side="top", fill="x")
         header.pack_propagate(False)
+        # SI lockup, as in every Broadcast Tools app: the emblem (its speed streaks are part of the
+        # icon), SI in white + SRT STREAMER in the tool's red, version, BY STREAMING IDIOT under it
         brand = tk.Frame(header, bg=C["panel"])
-        brand.pack(side="left", padx=S(18))
-        if self.icon:
-            self.icon_small = self.icon.subsample(2)
-            tk.Label(brand, image=self.icon_small, bg=C["panel"]).pack(side="left", pady=S(12))
+        brand.pack(side="left", padx=(S(8), S(18)))
+        try:
+            em = tk.PhotoImage(data=EMBLEM_PNG)
+            self.emblem = em.subsample(max(1, round(em.width() / S(48))))
+            tk.Label(brand, image=self.emblem, bg=C["panel"]).pack(side="left")
+        except tk.TclError:
+            self.emblem = None
         names = tk.Frame(brand, bg=C["panel"])
-        names.pack(side="left", padx=(S(10), 0))
-        tk.Label(names, text=APP_NAME, font=F.title, bg=C["panel"], fg=C["text"]).pack(anchor="w")
-        tk.Label(names, text="Screen capture to SRT, powered by FFmpeg", font=F.small,
+        names.pack(side="left", padx=(S(4), 0))
+        line = tk.Frame(names, bg=C["panel"])
+        line.pack(anchor="w")
+        tk.Label(line, text="SI", font=F.brand, bg=C["panel"], fg=C["text"]).pack(side="left")
+        tk.Label(line, text=" SRT STREAMER", font=F.brand, bg=C["panel"], fg=C["tool"]).pack(side="left")
+        tk.Label(line, text=f" v{APP_VERSION}", font=F.small, bg=C["panel"], fg=C["muted"]).pack(side="left", anchor="n")
+        tk.Label(names, text="B Y   S T R E A M I N G   I D I O T", font=F.byline,
                  bg=C["panel"], fg=C["muted"]).pack(anchor="w")
         right = tk.Frame(header, bg=C["panel"])
         right.pack(side="right", padx=S(18))
@@ -2355,7 +2404,7 @@ class App(tk.Tk):
         # Preview + meters
         pv = tk.Frame(main, bg=C["bg"])
         pv.grid(row=0, column=0, sticky="nsew")
-        self.canvas = tk.Canvas(pv, bg="#06070a", highlightthickness=1, highlightbackground=C["border"])
+        self.canvas = tk.Canvas(pv, bg="#0b0a17", highlightthickness=1, highlightbackground=C["border"])
         self.canvas.pack(side="left", fill="both", expand=True)
         self.meter = Meter(pv, F.small, width=S(62))
         self.meter.pack(side="right", fill="y", padx=(S(8), 0))
@@ -2437,21 +2486,21 @@ class App(tk.Tk):
             lbl.bind("<Button-1>", lambda e, c=cmd: c())
         self.log_body = tk.Frame(drawer, bg=C["card"])
         self.log_body.columnconfigure(0, weight=1)
-        self.log = tk.Text(self.log_body, height=9, font=F.mono, bg=C["input"], fg="#b9c0d0",
+        self.log = tk.Text(self.log_body, height=9, font=F.mono, bg=C["input"], fg=C["body"],
                            insertbackground=C["text"], relief="flat", padx=S(10), pady=S(8),
                            highlightthickness=0, state="disabled", wrap="word")
         self.log.grid(row=0, column=0, sticky="nsew")
         sb = ttk.Scrollbar(self.log_body, orient="vertical", command=self.log.yview)
         sb.grid(row=0, column=1, sticky="ns")
         self.log.configure(yscrollcommand=sb.set)
-        self.log.tag_configure("cmd", foreground="#79adff")
+        self.log.tag_configure("cmd", foreground=C["accent"])
         self.log.tag_configure("err", foreground="#ff8589")
         self.log.tag_configure("app", foreground=C["ok"])
 
     def _build_sidebar(self, side):
         S, F = self.S, self.fonts
         self.lock_banner = tk.Label(side, text="Settings are locked while you're live.",
-                                    font=F.small_bold, bg="#3d1517", fg="#ff8f93", pady=S(8))
+                                    font=F.small_bold, bg="#45202c", fg="#ff8f9f", pady=S(8))
         footer = tk.Frame(side, bg=C["panel"], padx=S(20), pady=S(12))
         footer.pack(side="bottom", fill="x")
         tk.Frame(side, bg=C["border"], height=1).pack(side="bottom", fill="x")
@@ -2834,7 +2883,7 @@ class App(tk.Tk):
 
         cmdbox = ttk.Frame(t)
         cmdbox.columnconfigure(0, weight=1)
-        self.cmd_text = tk.Text(cmdbox, height=11, font=F.mono, bg=C["input"], fg="#b9c0d0", relief="flat",
+        self.cmd_text = tk.Text(cmdbox, height=11, font=F.mono, bg=C["input"], fg=C["body"], relief="flat",
                                 padx=S(10), pady=S(8), highlightthickness=1, highlightbackground=C["border"],
                                 wrap="word", state="disabled")
         self.cmd_text.grid(row=0, column=0, sticky="ew")
@@ -3107,8 +3156,8 @@ class App(tk.Tk):
         for i, r in enumerate(rows[:10], start=1):
             chosen = r is best
             v = r["vmaf"]
-            col = C["ok"] if v >= 93 else "#38bdf8" if v >= 85 else C["warn"] if v >= 70 else C["live"]
-            bg = "#1b2d4f" if chosen else C["panel"]
+            col = C["ok"] if v >= 93 else C["accent"] if v >= 85 else C["warn"] if v >= 70 else C["live"]
+            bg = "#1d3a4a" if chosen else C["panel"]
             for c, text in enumerate((f"{r['h']}p{r['fps']}" + ("  ← best" if chosen else ""), f"{v:.1f}",
                                       vmaf_label(v))):
                 tk.Label(self.bw_rows, text=text, font=F.small_bold if chosen else F.small, bg=bg,
@@ -3783,6 +3832,7 @@ def main():
     if "--self-test" in sys.argv:
         import selftest
         return selftest.main(sys.argv[sys.argv.index("--self-test") + 1:])
+    load_brand_font()
     App().mainloop()
 
 

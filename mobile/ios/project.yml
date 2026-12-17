@@ -28,7 +28,7 @@ targets:
         CFBundleName: "$(PRODUCT_NAME)"
         CFBundlePackageType: "$(PRODUCT_BUNDLE_PACKAGE_TYPE)"
         LSRequiresIPhoneOS: true
-        CFBundleDisplayName: SRT Camera
+        CFBundleDisplayName: SI SRT Camera
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         NSCameraUsageDescription: SRT Camera streams your camera to the SRT destination you enter.

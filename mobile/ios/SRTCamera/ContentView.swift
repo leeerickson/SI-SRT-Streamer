@@ -67,7 +67,7 @@ struct ContentView: View {
                 streamer.update(settings: saved)
             }
         }
-        .alert("SRT Camera", isPresented: Binding(
+        .alert("SI SRT Camera", isPresented: Binding(
             get: { streamer.errorMessage != nil },
             set: { if !$0 { streamer.errorMessage = nil } }
         )) {
