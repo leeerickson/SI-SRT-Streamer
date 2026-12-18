@@ -162,7 +162,7 @@ body.page-id-1413 h1.entry-title.main_title{display:none!important}
   }
   function size(b){return b>1048576?(b/1048576).toFixed(0)+' MB':Math.max(1,Math.round(b/1024))+' KB';}
   function fallback(card,repo){
-    if(card.hasAttribute('data-soon')){card.querySelector('.sibt-dl').innerHTML='<div class="sibt-soon">First release coming soon.</div><a class="sibt-btn alt" href="https://github.com/'+OWNER+'/'+repo+'">View on GitHub <small>source &amp; builds</small></a>';return;}
+    if(card.hasAttribute('data-soon')){card.querySelector('.sibt-dl').innerHTML='<'+'div class="sibt-soon">First release coming soon.<'+'/div><a class="sibt-btn alt" href="https://github.com/'+OWNER+'/'+repo+'">View on GitHub <small>source &amp; builds</small></a>';return;}
     card.querySelector('.sibt-dl').innerHTML='<a class="sibt-btn" href="https://github.com/'+OWNER+'/'+repo+'/releases/latest">Download <small>GitHub Releases</small></a>';
   }
   document.querySelectorAll('#sibt [data-repo]').forEach(function(card){
@@ -178,7 +178,7 @@ body.page-id-1413 h1.entry-title.main_title{display:none!important}
         var order=['Windows installer','Windows','Windows portable','Windows (zip)','Mac','Mac (Apple Silicon)','Mac (Intel)','Android','WordPress plugin'];
         btns.sort(function(a,b){return order.indexOf(a.t)-order.indexOf(b.t);});
         var html=btns.map(function(b,i){return '<a class="sibt-btn'+(i?' alt':'')+'" href="'+b.u+'">'+b.t+' <small>'+b.k.toUpperCase()+' · '+size(b.s)+'</small></a>';}).join('');
-        html+='<div class="sibt-more"><a href="'+rel.html_url+'">Release notes</a> · <a href="https://github.com/'+OWNER+'/'+repo+'/releases">All versions</a></div>';
+        html+='<'+'div class="sibt-more"><a href="'+rel.html_url+'">Release notes</a> · <a href="https://github.com/'+OWNER+'/'+repo+'/releases">All versions</a><'+'/div>';
         card.querySelector('.sibt-dl').innerHTML=html;
         card.removeAttribute('data-soon');
         var ver=(rel.tag_name.match(/\d+(\.\d+)+/)||[rel.tag_name])[0];
