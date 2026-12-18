@@ -178,6 +178,7 @@ jobs:
             --icon assets/icon.ico `
             --splash assets/splash.png `
             --add-data "assets/splash.png;assets" `
+            --add-data "assets/BaiJamjuree-SemiBold.ttf;assets" `
             --version-file packaging/version_info.txt `
             --add-binary "vendor/ffmpeg.exe;." `
             --add-binary "vendor/srt/*;srt" `
@@ -191,6 +192,7 @@ jobs:
             --icon assets/icon.ico `
             --splash assets/splash.png `
             --add-data "assets/splash.png;assets" `
+            --add-data "assets/BaiJamjuree-SemiBold.ttf;assets" `
             --version-file packaging/version_info.txt `
             --add-binary "vendor/ffmpeg.exe;." `
             --hidden-import selftest `

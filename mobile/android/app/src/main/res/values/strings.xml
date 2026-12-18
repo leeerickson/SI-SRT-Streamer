@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">SRT Camera</string>
+    <string name="app_name">SI SRT Camera</string>
     <string name="go_live">GO LIVE</string>
     <string name="stop">STOP</string>
     <string name="settings">Settings</string>
