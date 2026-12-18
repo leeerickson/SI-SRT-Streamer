@@ -14,13 +14,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ASSETS = os.path.join(HERE, "..", "assets")
 STEPS = ("Starting up", "Interface", "FFmpeg and SRT support", "Screens and video devices", "Audio devices")
 W, H = 400, 92 + len(STEPS) * 24 + 44
-BG, BORDER, TEXT1, TEXT2, DIM, TRACK = "#18181a", "#343438", "#f0efec", "#969591", "#505054", "#2c2c30"
-ACCENT = "#3987e5"
+# the shared SI plugin palette (same as SplashScreen in srt_streamer.py)
+BG, BORDER, TEXT1, TEXT2, DIM, TRACK = "#23213d", "#4a4672", "#ffffff", "#a9a5c4", "#6b6890", "#16152a"
+ACCENT, TOOL = "#6fe3ff", "#ff4d6a"
 SS = 4  # drawn at 4x and scaled down, for smooth circles and text
 
 
 def font(names, size):
     for n in names:
+        if os.path.exists(os.path.join(ASSETS, n)):
+            return ImageFont.truetype(os.path.join(ASSETS, n), size * SS)
         for d in ("C:/Windows/Fonts", "/usr/share/fonts/opentype/inter", "/usr/share/fonts/truetype/dejavu",
                   "/usr/share/fonts/TTF", "/System/Library/Fonts/Supplemental"):
             p = os.path.join(d, n)
@@ -34,12 +37,13 @@ def main():
     img = Image.new("RGB", (W * SS, H * SS), BG)
     d = ImageDraw.Draw(img)
     d.rectangle([0, 0, W * SS - 1, H * SS - 1], outline=BORDER, width=SS)
-    title = font(["seguisb.ttf", "Inter-SemiBold.otf", "DejaVuSans-Bold.ttf", "Arial Bold.ttf"], 20)
+    title = font(["BaiJamjuree-SemiBold.ttf", "seguisb.ttf", "Inter-SemiBold.otf", "DejaVuSans-Bold.ttf", "Arial Bold.ttf"], 20)
     item = font(["segoeui.ttf", "Inter-Regular.otf", "DejaVuSans.ttf", "Arial.ttf"], 12)
     small = font(["segoeui.ttf", "Inter-Regular.otf", "DejaVuSans.ttf", "Arial.ttf"], 11)
     icon = Image.open(os.path.join(ASSETS, "icon.png")).convert("RGBA").resize((S(28), S(28)), Image.LANCZOS)
     img.paste(icon, (S(26), S(23)), icon)
-    d.text((S(62), S(19)), "SRT Streamer", font=title, fill=TEXT1)
+    d.text((S(62), S(19)), "SI", font=title, fill=TEXT1)
+    d.text((S(62) + d.textlength("SI ", font=title), S(19)), "SRT Streamer", font=title, fill=TOOL)
     d.text((S(64), S(46)), "Opening…", font=small, fill=TEXT2)
     y = 84
     for i, label in enumerate(STEPS):

@@ -1,8 +1,8 @@
-# SRT Streamer
+# SI SRT Streamer
 
 A desktop app that captures a screen or camera plus an audio source with FFmpeg and streams it over SRT, with a live preview, stereo audio meters and stream-health readouts.
 
-![SRT Streamer](assets/screenshot.png)
+![SI SRT Streamer](assets/screenshot.png)
 
 Want to stream from a phone instead? See SRT Camera for [Android](../mobile/android/README.md) and [iPhone](../mobile/ios/README.md).
 
