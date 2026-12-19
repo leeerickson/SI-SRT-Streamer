@@ -10,6 +10,10 @@ Want to stream from a phone instead? See SRT Camera for [Android](../mobile/andr
 
 Grab `SRT-Streamer-Windows-x64.zip` from the repo's **Releases** page. Unzip it and run `SRT Streamer.exe` from the `SRT Streamer` folder. FFmpeg is included. The `with-srt-stats` download also includes the SRT library, for link statistics and the SRT link test. Builds from any branch are also attached to its GitHub Actions run under **Artifacts**.
 
+## Download (macOS)
+
+Grab `SRT-Streamer-<version>-mac-Apple-Silicon.dmg` (M1 and newer) or `...-mac-Intel.dmg` from the **Releases** page, open it and drag **SRT Streamer** to Applications. FFmpeg with SRT is inside the app. macOS asks for Screen Recording, Camera and Microphone permission the first time they're used. For computer sound, install a loopback driver such as BlackHole and pick it as the audio source. Until the Mac build is notarized, right-click the app and choose **Open** the first time.
+
 ## Features
 - **Live preview** of the source before and while you're live.
 - **Stereo peak meters** with peak hold.
@@ -51,11 +55,12 @@ The app has an end-to-end self-test. It drives the real UI through device discov
     python srt_streamer.py --self-test out/report.json --capture auto
     "SRT Streamer.exe" --self-test out\report.json --capture gdigrab
 
-`--capture` can be `auto`, `ddagrab`, `gdigrab`, `x11grab`, `avf_video` or `v4l2`. The exit code is 0 when every check passes. A JSON report and screenshots are written next to the report path.
+`--capture` can be `auto`, `ddagrab`, `gdigrab`, `x11grab`, `avf_video`, `v4l2` or `testsrc` (a built-in test pattern, for machines that can't capture, such as CI Macs). The exit code is 0 when every check passes. A JSON report and screenshots are written next to the report path.
 
 ## CI and releases
 `.github/workflows/srt-streamer.yml` runs on every change under `srt-streamer/`:
 - **Linux:** runs the self-test with x11grab under a virtual display.
+- **macOS (Apple Silicon and Intel):** downloads FFmpeg (Martin Riedl's static build) and checks it has SRT and avfoundation, runs the self-test from source, builds `SRT Streamer.app` with PyInstaller (FFmpeg inside), self-tests the built app with the test pattern, then makes a `.dmg` and a `.zip`. With the `MAC_CERT_P12_BASE64`, `MAC_CERT_PASSWORD`, `APPLE_ID`, `APPLE_APP_PASSWORD` and `APPLE_TEAM_ID` secrets (the same ones StreamScope uses) the app and disk image are signed with the Developer ID certificate and notarized; without them they're ad-hoc signed.
 - **Windows:**
   - downloads FFmpeg (BtbN GPL build) and checks that it has SRT and ddagrab,
   - self-tests from source,
