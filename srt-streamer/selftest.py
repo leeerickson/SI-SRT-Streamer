@@ -6,7 +6,7 @@ encryption to a local SRT receiver -> stream health -> end stream. The receiver 
 separate FFmpeg process; its recording is checked for H.264 video and AAC audio.
 
 Usage (works with the source or the built exe):
-    python srt_streamer.py --self-test report.json [--capture ddagrab|gdigrab|x11grab|auto]
+    python srt_streamer.py --self-test report.json [--capture ddagrab|gdigrab|x11grab|avf_video|testsrc|auto]
     "SRT Streamer.exe"   --self-test report.json --capture gdigrab
 
 Exit code 0 = all checks passed. A JSON report (and a screenshot, when possible) is written
@@ -38,6 +38,7 @@ def _test_tone_patch():
 
     def enum(ff, **kw):
         video, audio, notes = orig_enum(ff, **kw)
+        video = video + [{"label": "Self-test pattern", "type": "testsrc"}]
         return video, audio + [{"label": "Self-test tone", "type": "pcm_pump", "fmt": "f32le",
                                 "rate": 48000, "channels": 2, "make_source": m.ToneSource}], notes
 

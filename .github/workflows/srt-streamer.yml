@@ -267,10 +267,143 @@ jobs:
           path: srt-streamer/out/
           if-no-files-found: ignore
 
+  # macOS: "SRT Streamer.app" for Apple Silicon and Intel, with FFmpeg (SRT) inside, as a .dmg and a .zip.
+  # Signed with the Developer ID certificate and notarized by Apple when these secrets exist (the same five
+  # StreamScope uses); otherwise ad-hoc signed, and macOS asks once before opening it:
+  #   MAC_CERT_P12_BASE64  the "Developer ID Application" certificate + private key exported as .p12, base64
+  #   MAC_CERT_PASSWORD    the password chosen when exporting the .p12
+  #   APPLE_ID             the Apple Account e-mail of the developer account
+  #   APPLE_APP_PASSWORD   an app-specific password for it (account.apple.com > Sign-In and Security)
+  #   APPLE_TEAM_ID        the 10-character Team ID (developer.apple.com > Membership details)
+  macos:
+    name: macOS build + self-test (${{ matrix.label }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-15, arch: arm64, label: Apple-Silicon }
+          - { runner: macos-15-intel, arch: amd64, label: Intel }
+    env:
+      HAS_MAC_CERT: ${{ secrets.MAC_CERT_P12_BASE64 != '' }}
+    defaults:
+      run:
+        working-directory: srt-streamer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download FFmpeg for macOS (Martin Riedl's static build, has SRT)
+        run: |
+          set -e
+          mkdir -p vendor
+          curl -sSfL --retry 3 -o ffmpeg.zip "https://ffmpeg.martin-riedl.de/redirect/latest/macos/${{ matrix.arch }}/release/ffmpeg.zip"
+          unzip -o -q ffmpeg.zip -d vendor
+          chmod +x vendor/ffmpeg
+          xattr -c vendor/ffmpeg || true
+          file vendor/ffmpeg
+          vendor/ffmpeg -hide_banner -version | head -1
+          vendor/ffmpeg -hide_banner -protocols | grep -qw srt || { echo "FFmpeg build has no SRT"; exit 1; }
+          vendor/ffmpeg -hide_banner -devices 2>&1 | grep -q avfoundation || { echo "FFmpeg build has no avfoundation"; exit 1; }
+          { echo "FFmpeg static build for macOS by Martin Riedl (https://ffmpeg.martin-riedl.de), source: https://ffmpeg.org"; echo; vendor/ffmpeg -hide_banner -L; } > vendor/FFMPEG-LICENSE.txt
+          echo "$PWD/vendor" >> "$GITHUB_PATH"
+
+      - name: Self-test from source (test pattern)
+        run: |
+          python srt_streamer.py --self-test out/source-testsrc.json --capture testsrc
+          code=$?; cat out/source-testsrc.json || true; exit $code
+
+      - name: Import the Developer ID certificate into a temporary keychain
+        if: ${{ env.HAS_MAC_CERT == 'true' }}
+        env:
+          P12_B64: ${{ secrets.MAC_CERT_P12_BASE64 }}
+          P12_PASS: ${{ secrets.MAC_CERT_PASSWORD }}
+        run: |
+          KC="$RUNNER_TEMP/signing.keychain-db"; KCPASS=$(uuidgen)
+          echo "$P12_B64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$KCPASS" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KCPASS" "$KC"
+          security import "$RUNNER_TEMP/cert.p12" -P "$P12_PASS" -A -t cert -f pkcs12 -k "$KC"
+          security set-key-partition-list -S apple-tool:,apple: -k "$KCPASS" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/cert.p12"
+          ID=$(security find-identity -v -p codesigning "$KC" | grep "Developer ID Application" | head -1 | sed -E 's/.*"(.*)"/\1/')
+          [ -n "$ID" ] || { echo "No 'Developer ID Application' identity in the .p12"; exit 1; }
+          echo "MAC_SIGN_IDENTITY=$ID" >> "$GITHUB_ENV"
+
+      - name: Build SRT Streamer.app
+        run: |
+          set -e
+          VERSION=$(sed -n 's/^APP_VERSION = "\(.*\)"/\1/p' srt_streamer.py)
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          python -m pip install --upgrade pip wheel pillow "pyinstaller==6.11.1"
+          python -m PyInstaller --noconfirm --clean --windowed \
+            --name "SRT Streamer" \
+            --icon assets/icon.png \
+            --osx-bundle-identifier com.streamingidiot.srtstreamer \
+            --add-data "assets/splash.png:assets" \
+            --add-data "assets/BaiJamjuree-SemiBold.ttf:assets" \
+            --add-binary "vendor/ffmpeg:." \
+            --hidden-import selftest \
+            srt_streamer.py
+          PL="dist/SRT Streamer.app/Contents/Info.plist"
+          plutil -replace CFBundleDisplayName -string "SI SRT Streamer" "$PL"
+          plutil -replace CFBundleShortVersionString -string "$VERSION" "$PL"
+          plutil -replace CFBundleVersion -string "$VERSION" "$PL"
+          plutil -replace LSMinimumSystemVersion -string "11.0" "$PL"
+          plutil -replace NSHighResolutionCapable -bool true "$PL"
+          plutil -replace NSCameraUsageDescription -string "SRT Streamer streams the camera or capture card you pick." "$PL"
+          plutil -replace NSMicrophoneUsageDescription -string "SRT Streamer streams the microphone or audio input you pick." "$PL"
+          cp vendor/FFMPEG-LICENSE.txt "dist/SRT Streamer.app/Contents/Resources/"
+
+      - name: Self-test the built app (test pattern, bundled FFmpeg)
+        run: |
+          set -e
+          "dist/SRT Streamer.app/Contents/MacOS/SRT Streamer" --self-test "$PWD/out/app-testsrc.json" --capture testsrc || code=$?
+          cat out/app-testsrc.json
+          [ "${code:-0}" = 0 ] || { echo "app self-test failed (exit $code)"; exit 1; }
+          python - <<'PY'
+          import json, sys
+          ff = json.load(open("out/app-testsrc.json"))["info"]["ffmpeg"]
+          print("ffmpeg used:", ff)
+          sys.exit(0 if "SRT Streamer.app" in ff else "the app did not use its bundled FFmpeg")
+          PY
+
+      - name: Sign, notarize and package (.dmg and .zip)
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          cp packaging/README-mac.txt "dist/SRT Streamer.app/Contents/Resources/README.txt"
+          packaging/mac/mac-package.sh "dist/SRT Streamer.app" packaging/mac/entitlements.plist "out-mac/SRT-Streamer-$VERSION-mac-${{ matrix.label }}"
+          ls -la out-mac
+
+      - name: Remove the temporary keychain
+        if: ${{ always() && env.HAS_MAC_CERT == 'true' }}
+        run: security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SRT-Streamer-mac-${{ matrix.label }}
+          path: |
+            srt-streamer/out-mac/*.zip
+            srt-streamer/out-mac/*.dmg
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selftest-mac-${{ matrix.label }}
+          path: srt-streamer/out/
+          if-no-files-found: ignore
+
   release:
     name: Publish release
     if: startsWith(github.ref, 'refs/tags/srt-streamer-v')
-    needs: [linux, windows]
+    needs: [linux, windows, macos]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -288,11 +421,15 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: SRT-Streamer-Windows-x64-with-srt-stats
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: SRT-Streamer-mac-*
+          merge-multiple: true
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" SRT-Streamer-Windows-x64.zip SRT-Streamer-Windows-x64-with-srt-stats.zip \
+          gh release create "$GITHUB_REF_NAME" SRT-Streamer-Windows-x64.zip SRT-Streamer-Windows-x64-with-srt-stats.zip SRT-Streamer-*-mac-*.dmg SRT-Streamer-*-mac-*.zip \
             --repo "$GITHUB_REPOSITORY" \
             --title "SRT Streamer ${GITHUB_REF_NAME#srt-streamer-v}" \
-            --notes "Windows x64 builds with FFmpeg (SRT + GPU capture) bundled, built and self-tested by GitHub Actions on Windows Server 2022. SRT-Streamer-Windows-x64.zip is the standard download. The with-srt-stats download adds the SRT library for link statistics and the SRT link test; unsigned builds of it may be blocked by Windows Smart App Control."
+            --notes "Windows x64 builds with FFmpeg (SRT + GPU capture) bundled, built and self-tested by GitHub Actions on Windows Server 2022. SRT-Streamer-Windows-x64.zip is the standard download. The with-srt-stats download adds the SRT library for link statistics and the SRT link test; unsigned builds of it may be blocked by Windows Smart App Control. macOS: the .dmg (or .zip) for Apple Silicon or Intel Macs, FFmpeg with SRT inside."

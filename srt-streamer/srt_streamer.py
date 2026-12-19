@@ -144,8 +144,10 @@ def find_ffmpeg():
     exe = "ffmpeg.exe" if SYSTEM == "Windows" else "ffmpeg"
     here = os.path.dirname(os.path.abspath(sys.argv[0] or __file__))
     bases = [here, os.path.dirname(here)]
-    if getattr(sys, "_MEIPASS", None):  # PyInstaller one-file bundle
+    if getattr(sys, "_MEIPASS", None):  # PyInstaller one-file bundle (or the Mac app's Frameworks folder)
         bases.append(sys._MEIPASS)
+    if SYSTEM == "Darwin" and getattr(sys, "frozen", False):  # SI SRT Streamer.app/Contents/{MacOS,Resources}
+        bases.append(os.path.join(os.path.dirname(os.path.dirname(sys.executable)), "Resources"))
     for base in bases:
         for sub in ("", "ffmpeg", os.path.join("ffmpeg", "bin"), "bin"):
             cand = os.path.join(base, sub, exe)
@@ -872,6 +874,8 @@ def video_input_args(src, s):
         return a + ["-i", src["display"]]
     if t == "v4l2":
         return ["-f", "v4l2", "-i", src["device"]]
+    if t == "testsrc":  # synthetic test pattern (self-test on machines that may not capture, e.g. CI Macs)
+        return ["-f", "lavfi", "-i", f"testsrc2=size=1280x720:rate={fps}"]
     raise ValueError(f"unknown video source type {t}")
 
 
