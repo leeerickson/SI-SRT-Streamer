@@ -351,6 +351,7 @@ jobs:
             --hidden-import selftest \
             srt_streamer.py
           PL="dist/SRT Streamer.app/Contents/Info.plist"
+          plutil -replace CFBundleName -string "SI SRT Streamer" "$PL"
           plutil -replace CFBundleDisplayName -string "SI SRT Streamer" "$PL"
           plutil -replace CFBundleShortVersionString -string "$VERSION" "$PL"
           plutil -replace CFBundleVersion -string "$VERSION" "$PL"
@@ -431,5 +432,5 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" SRT-Streamer-Windows-x64.zip SRT-Streamer-Windows-x64-with-srt-stats.zip SRT-Streamer-*-mac-*.dmg SRT-Streamer-*-mac-*.zip \
             --repo "$GITHUB_REPOSITORY" \
-            --title "SRT Streamer ${GITHUB_REF_NAME#srt-streamer-v}" \
+            --title "SI SRT Streamer ${GITHUB_REF_NAME#srt-streamer-v}" \
             --notes "Windows x64 builds with FFmpeg (SRT + GPU capture) bundled, built and self-tested by GitHub Actions on Windows Server 2022. SRT-Streamer-Windows-x64.zip is the standard download. The with-srt-stats download adds the SRT library for link statistics and the SRT link test; unsigned builds of it may be blocked by Windows Smart App Control. macOS: the .dmg (or .zip) for Apple Silicon or Intel Macs, FFmpeg with SRT inside."

@@ -5,12 +5,12 @@ VSVersionInfo(
   kids=[
     StringFileInfo([StringTable('040904B0', [
       StringStruct('CompanyName', 'Free-FFMPEG-Friday'),
-      StringStruct('FileDescription', 'SRT Streamer'),
+      StringStruct('FileDescription', 'SI SRT Streamer'),
       StringStruct('FileVersion', '1.4.0'),
       StringStruct('InternalName', 'SRT Streamer'),
       StringStruct('LegalCopyright', 'GPL-2.0 (app); bundled FFmpeg: see FFMPEG-LICENSE.txt'),
       StringStruct('OriginalFilename', 'SRT Streamer.exe'),
-      StringStruct('ProductName', 'SRT Streamer'),
+      StringStruct('ProductName', 'SI SRT Streamer'),
       StringStruct('ProductVersion', '1.4.0')])]),
     VarFileInfo([VarStruct('Translation', [1033, 1200])])
   ]
