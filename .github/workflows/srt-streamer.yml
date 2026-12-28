@@ -12,6 +12,11 @@ on:
       - "srt-streamer/**"
       - ".github/workflows/srt-streamer.yml"
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Attach the builds to this existing release (its number must match APP_VERSION), e.g. v1.0.1"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -403,16 +408,18 @@ jobs:
 
   release:
     name: Publish release
-    if: startsWith(github.ref, 'refs/tags/srt-streamer-v')
+    if: startsWith(github.ref, 'refs/tags/srt-streamer-v') || inputs.release_tag != ''
     needs: [linux, windows, macos]
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+    env:
+      RELEASE_TAG: ${{ inputs.release_tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
       - name: Check the tag matches APP_VERSION
         run: |
-          want="${GITHUB_REF_NAME#srt-streamer-v}"
+          want="${RELEASE_TAG#srt-streamer-}"; want="${want#v}"
           have=$(sed -n 's/^APP_VERSION = "\(.*\)"/\1/p' srt-streamer/srt_streamer.py)
           echo "tag=$want app=$have"
           test "$want" = "$have"
@@ -426,7 +433,16 @@ jobs:
         with:
           pattern: SRT-Streamer-mac-*
           merge-multiple: true
+      - name: Attach to the existing GitHub release
+        if: inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum SRT-Streamer-*
+          gh release upload "$RELEASE_TAG" SRT-Streamer-Windows-x64.zip SRT-Streamer-Windows-x64-with-srt-stats.zip SRT-Streamer-*-mac-*.dmg SRT-Streamer-*-mac-*.zip \
+            --repo "$GITHUB_REPOSITORY"
       - name: Create GitHub release
+        if: inputs.release_tag == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

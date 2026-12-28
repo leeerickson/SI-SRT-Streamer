@@ -67,7 +67,7 @@ The app has an end-to-end self-test. It drives the real UI through device discov
   - builds the single-file exes with PyInstaller (standard, and with-srt-stats with our own `srt.dll`),
   - self-tests **the built exe**, including that it used its bundled FFmpeg,
   - uploads the zip and the test reports and screenshots.
-- **Release:** pushing a tag `srt-streamer-vX.Y` (matching `APP_VERSION`) publishes a GitHub release with the zip.
+- **Release:** pushing a tag `srt-streamer-vX.Y` (matching `APP_VERSION`) publishes a GitHub release with the zip. To add builds to a release that already exists, run the "SRT Streamer" workflow by hand with its tag as `release_tag`.
 
 GPU-capture (ddagrab) self-tests run on CI too, but they're allowed to fail: hosted runners have no GPU.
 
