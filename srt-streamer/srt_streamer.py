@@ -47,7 +47,7 @@ import tkinter.font as tkfont
 from tkinter import ttk, filedialog, messagebox
 
 APP_NAME = "SI SRT Streamer"
-APP_VERSION = "1.4"
+APP_VERSION = "1.0.1"
 CONFIG_PATH = os.path.join(os.path.expanduser("~"), ".srt_streamer.json")
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0) if SYSTEM == "Windows" else 0
 
